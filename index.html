@@ -100,11 +100,12 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 <ul id="gl"></ul>
 <form id="gf" class="cfm">
 <label>שם השער<input id="gn" autocomplete="off" required placeholder="לדוגמה: עפרוני"></label>
-<label>מספר יעד (לא חובה)<input id="gp" type="tel" inputmode="tel" dir="ltr" placeholder="ברירת מחדל: 050-5804258"></label>
+<label>מספר יעד (לא חובה)<input id="gp" type="tel" inputmode="tel" dir="ltr" placeholder="ריק = מספר ברירת המחדל"></label>
 <button type="submit">הוסף שער</button><span id="gmsg"></span>
 </form>
 </div></details>
 <div id="log" role="status"></div>
+<p class="sync">הנתונים משותפים לכל הצוות ומתעדכנים אוטומטית</p>
 <p class="note">לחיצה פותחת וואטסאפ עם ההודעה מוכנה – נשאר ללחוץ "שלח"</p>
 <style>
 .cts{margin-top:26px}
@@ -120,6 +121,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 .c .acts svg{width:22px;height:22px}
 .c .x{grid-column:1/-1;justify-self:start;background:none;border:0;color:var(--mut);font-size:13px;cursor:pointer;min-height:30px;padding:0}
 .addc{margin-top:10px}
+.cte{color:var(--mut);font-size:14px;margin:0}
 .addc summary{cursor:pointer;color:var(--sand);font-weight:700;min-height:44px;display:flex;align-items:center;list-style:none}
 .addc summary::-webkit-details-marker{display:none}
 .cfm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;background:var(--pan);border:2px solid var(--line);border-radius:6px;padding:14px}
@@ -139,6 +141,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 <section class="cts">
 <div class="sec">רשימת קשר</div>
 <div id="ct"></div>
+<p class="cte" id="cte" hidden>אין אנשי קשר</p>
 <details class="addc"><summary>+ הוסף איש קשר</summary>
 <form id="cf" class="cfm">
 <label>שם<input id="cn" autocomplete="off" required></label>
@@ -173,7 +176,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 <div class="sec">יומן מבצעים – תיעוד</div>
 <div class="nf">
 <textarea id="nt" placeholder="מה לתעד? לדוגמה: רכב חשוד ליד שער זרזיר, השער לא נסגר עד הסוף…"></textarea>
-<div class="row"><span id="nst">טוען יומן…</span><button id="nb" type="button">תעד</button></div>
+<div class="row"><span id="nst">מתחבר…</span><button id="nb" type="button">תעד</button></div>
 </div>
 <div class="flt" role="group" aria-label="סינון"><button type="button" data-f="all" aria-pressed="true">הכל</button><button type="button" data-f="note" aria-pressed="false">תיעודים</button><button type="button" data-f="gate" aria-pressed="false">פתיחות שער</button></div>
 <ul id="nl"></ul>
@@ -182,102 +185,95 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 
 </main>
 
+<style>
+#pin{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}
+#pin[hidden]{display:none}
+#pin form{width:min(340px,100%);text-align:center;background:var(--pan);border:2px solid var(--line);border-radius:8px;padding:26px 20px}
+#pin h2{font-family:'Secular One',Heebo,sans-serif;font-weight:400;font-size:28px;margin:10px 0 4px}
+#pin p{color:var(--mut);margin:0 0 16px;font-size:15px}
+#pin input{width:100%;font:700 30px 'Black Ops One',monospace;letter-spacing:.4em;text-align:center;color:var(--ink);background:#151a0f;border:2px solid var(--line);border-radius:4px;padding:10px;direction:ltr}
+#pin input:focus-visible{outline:2px solid var(--amb)}
+#pin button{margin-top:14px;width:100%;min-height:48px;border:0;border-radius:3px;background:var(--sand);color:#1e2416;font:900 17px Heebo,sans-serif;cursor:pointer}
+#perr{color:var(--red);min-height:22px;margin-top:10px;font-weight:700}
+.sync{font-size:12px;color:var(--mut);text-align:center;margin-top:10px}
+</style>
+<div id="pin" hidden><form id="pf"><svg width="54" height="62" viewBox="0 0 96 110" aria-hidden="true"><path d="M48 3 90 18v38c0 26-18 42-42 51C24 98 6 82 6 56V18z" fill="#2b3320" stroke="#c8b98a" stroke-width="4"/><circle cx="48" cy="58" r="17" fill="#ffb000"/><rect x="14" y="58" width="68" height="40" fill="#2b3320"/><g stroke="#c8b98a" stroke-width="4" fill="none"><path d="M28 86V62M68 86V62M28 66h40M28 78h40M38 64v22M48 64v22M58 64v22"/></g></svg><h2>צוות הזוהר המזרחי</h2><p>הזן קוד גישה</p><input id="pi" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="קוד גישה"><button type="submit">כניסה</button><div id="perr" role="alert"></div></form></div>
 <script>
 {
-const N='972505804258';
-const G=[['חוחית','בחוחית','חוחית-1'],['טובלן חווה','בטובלן חווה','טובלן-2'],['טובלן ראשי','בטובלן ראשי','טובלן-1'],['זרזיר','בזרזיר','זרזיר-1']];
-const wa='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.4z"/></svg>';
-const box=document.getElementById('gates'),to=document.getElementById('to'),log=document.getElementById('log'),clk=document.getElementById('clk');
-const fmt=n=>'+'+n.slice(0,3)+' '+n.slice(3,5)+'-'+n.slice(5);
+// כתובת השרת (Apps Script) – תוחלף בכתובת שלך
+const API='https://script.google.com/macros/s/AKfycbylT3oZeMxnXfMyU4-I1mmJLyxqBKLXn3p6sbZ90Nwgf-mHelbdZisYm5Wi-gKabHQ19w/exec';
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=x=>String(x).padStart(2,'0');
 const now=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
-const eg=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let xg=[];
-const allG=()=>G.map(([name,inn,cs])=>({name,inn,cs,num:N,fix:1})).concat(xg.map(g=>({id:g.id,name:g.name,inn:'ב'+g.name,cs:g.name+'-נ',num:g.num||N})));
-let GA=[];
-function draw(){
-GA=allG();
-box.innerHTML=GA.map((g,i)=>`<a class="g" data-i="${i}" href="https://wa.me/${eg(g.num)}?text=${encodeURIComponent('היי, מבקש לפתוח את השער '+g.inn)}"><span class="cs"><span>אות: ${eg(g.cs)}</span><i class="led"></i></span><b>${eg(g.name)}</b><span class="go">${wa}פתח שער</span></a>`).join('');
-to.innerHTML='יעד ברירת מחדל: <bdi dir="ltr">'+fmt(N)+'</bdi>';
-const gl=document.getElementById('gl');
-gl.innerHTML=GA.map(g=>`<li><span>${eg(g.name)}${g.num!==N?` <small dir="ltr">+${eg(g.num)}</small>`:''}</span>${g.fix?'<span class="fx">קבוע</span>':`<button type="button" data-id="${eg(g.id)}">הסר</button>`}</li>`).join('');
-}
-box.addEventListener('click',e=>{const a=e.target.closest('.g');if(!a)return;box.querySelectorAll('.g').forEach(x=>x.classList.remove('sent'));a.classList.add('sent');log.textContent='> '+dat.textContent+' '+now()+' | בקשת פתיחה – '+GA[a.dataset.i].name;add('gate','בקשת פתיחה – שער '+GA[a.dataset.i].name)});
-const dat=document.getElementById('dat'),day=document.getElementById('day'),DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 const fd=d=>pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear();
-const tick=()=>{const d=new Date();clk.textContent=now();dat.textContent=fd(d);day.textContent='יום '+DAYS[d.getDay()]};tick();setInterval(tick,1000);
-draw();
-
-const C=[['ג׳אד','סמ״פ','972546140144','054-6140144'],['ליהי','מ״פ','972523766161','052-3766161']];
+const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const tick=()=>{const d=new Date();$('clk').textContent=now();$('dat').textContent=fd(d);$('day').textContent='יום '+DAYS[d.getDay()]};tick();setInterval(tick,1000);
+const fmt=n=>{n=String(n);return n.startsWith('972')?'0'+n.slice(3,5)+'-'+n.slice(5):n};
+const norm=p=>{let d=String(p).replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d};
+const wa='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.4z"/></svg>';
 const ph='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>';
-const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ctEl=document.getElementById('ct');let extra=[];
+const icon='<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 34V12M34 34V12M6 15q14-7 28 0M6 22h28M6 30h28M12 13v21M18 11v23M22 11v23M28 13v21"/></svg>';
+
+let pin='';try{pin=localStorage.getItem('zohar-pin')||''}catch(e){}
+let S={gates:[],contacts:[],log:[],defaultNum:''},filt='all',busy=0;
+const nst=$('nst');
+
+async function api(a,d){
+const u=API+'?pin='+encodeURIComponent(pin)+'&a='+a+(d?'&d='+encodeURIComponent(JSON.stringify(d)):'')+'&_='+Date.now();
+const r=await fetch(u,{redirect:'follow'});const j=await r.json();
+if(!j.ok&&j.error==='pin'){askPin('קוד שגוי');throw new Error('pin')}
+if(!j.ok)throw new Error(j.error||'error');
+S=j;drawAll();nst.textContent='מסונכרן · '+now();return j;
+}
+function askPin(err){$('pin').hidden=false;$('perr').textContent=err||'';$('pi').value='';setTimeout(()=>$('pi').focus(),50)}
+$('pf').addEventListener('submit',async e=>{e.preventDefault();pin=$('pi').value.trim();$('perr').textContent='בודק…';
+try{await api('all');try{localStorage.setItem('zohar-pin',pin)}catch(x){}$('pin').hidden=true}catch(x){if(x.message!=='pin')$('perr').textContent='אין חיבור לשרת – נסה שוב'}});
+
+function drawGates(){
+const box=$('gates');
+box.innerHTML=S.gates.map((g,i)=>{const n=g.num?String(g.num):S.defaultNum;return `<a class="g" data-i="${i}" href="https://wa.me/${esc(n)}?text=${encodeURIComponent('היי, אפשר לפתוח את השער ב'+g.name+' בבקשה')}"><span class="cs"><span>אות: ${esc(g.name)}</span><i class="led"></i></span><b>${esc(g.name)}</b><span class="go">${wa}פתח שער</span></a>`}).join('')||'<p class="cte">אין שערים – הוסף ב"ניהול שערים"</p>';
+$('to').innerHTML='יעד ברירת מחדל: <bdi dir="ltr">'+esc(fmt(S.defaultNum))+'</bdi>';
+$('gl').innerHTML=S.gates.map(g=>`<li><span>${esc(g.name)}${g.num?` <small dir="ltr">${esc(fmt(g.num))}</small>`:''}</span><button type="button" data-id="${esc(g.id)}">הסר</button></li>`).join('');
+}
 function drawC(){
-const all=C.map(([n,r,i,d])=>({n,r,i,d,fix:1})).concat(extra);
-ctEl.innerHTML=all.map(c=>`<div class="c"><span class="rk">${esc((c.r||c.n).slice(0,4))}</span><span><b>${esc(c.n)}${c.r?' – '+esc(c.r):''}</b><bdi class="num" dir="ltr">${esc(c.d)}</bdi></span><span class="acts"><a href="tel:+${esc(c.i)}" aria-label="התקשר">${ph}</a><a class="w" href="https://wa.me/${esc(c.i)}" aria-label="וואטסאפ">${wa}</a></span>${c.fix?'':`<button class="x" type="button" data-id="${esc(c.id)}">הסר</button>`}</div>`).join('');
+$('cte').hidden=S.contacts.length>0;
+$('ct').innerHTML=S.contacts.map(c=>{const p=String(c.phone);return `<div class="c"><span class="rk">${esc(String(c.role||c.name).slice(0,4))}</span><span><b>${esc(c.name)}${c.role?' – '+esc(c.role):''}</b><bdi class="num" dir="ltr">${esc(fmt(p))}</bdi></span><span class="acts"><a href="tel:+${esc(p)}" aria-label="התקשר">${ph}</a><a class="w" href="https://wa.me/${esc(p)}" aria-label="וואטסאפ">${wa}</a></span><button class="x" type="button" data-id="${esc(c.id)}">הסר</button></div>`}).join('');
 }
-
-const nt=document.getElementById('nt'),nb=document.getElementById('nb'),nst=document.getElementById('nst'),nl=document.getElementById('nl');
-let db=null,items=[],filt='all',LS='gate-log';
-const esc0=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function render(){
-const list=items.filter(x=>filt==='all'||x.k===filt);
-nl.innerHTML=list.length?list.map(x=>{const d=new Date(x.t);return `<li class="${x.k==='gate'?'gate':''}"><span class="when">${'יום '+DAYS[d.getDay()]} ${fd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}</span><button class="del" data-id="${esc0(x.id)}" type="button">מחק</button><span class="txt">${esc0(x.x)}</span></li>`}).join(''):'<li class="empty">אין רשומות עדיין</li>';
+function drawLog(){
+const list=S.log.filter(x=>filt==='all'||x.kind===filt);
+$('nl').innerHTML=list.length?list.map(x=>{const d=new Date(Number(x.t));return `<li class="${x.kind==='gate'?'gate':''}"><span class="when">${'יום '+DAYS[d.getDay()]} ${fd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}</span><button class="del" data-id="${esc(x.id)}" type="button">מחק</button><span class="txt">${esc(x.text)}</span></li>`}).join(''):'<li class="empty">אין רשומות עדיין</li>';
 }
-function lsLoad(){try{items=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){items=[]}render()}
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify(items.slice(0,300)))}catch(e){}}
-async function add(k,x){
-const t=Date.now(),id=t+'-'+Math.random().toString(36).slice(2,7);
-if(db){try{await db.doc('log/'+id).set({k,x,t})}catch(e){nst.textContent='שגיאה בשמירה – נסה שוב'}}
-else{items.unshift({id,k,x,t});lsSave();render()}
-}
-nb.addEventListener('click',async()=>{const x=nt.value.trim();if(!x){nt.focus();return}nb.disabled=true;await add('note',x);nt.value='';nb.disabled=false;nst.textContent='נשמר ✓ '+now()});
-nl.addEventListener('click',async e=>{const b=e.target.closest('.del');if(!b)return;
-if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='בטוח?';setTimeout(()=>{b.dataset.c='';b.textContent='מחק'},3000);return}
-const id=b.dataset.id;if(db){try{await db.doc('log/'+id).delete()}catch(e){nst.textContent='שגיאה במחיקה'}}else{items=items.filter(x=>x.id!==id);lsSave();render()}});
-document.querySelector('.flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('.flt button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+function drawAll(){if(document.activeElement&&document.activeElement.closest('#gl,#ct,#nl'))return;drawGates();drawC();drawLog()}
 
-const CLS='gate-contacts';
-const cf=document.getElementById('cf'),cmsg=document.getElementById('cmsg');
-function norm(p){let d=p.replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d}
-function pretty(p){const d=p.replace(/\D/g,'');return d.length===10?d.slice(0,3)+'-'+d.slice(3):p.trim()}
-function lsC(){try{extra=JSON.parse(localStorage.getItem(CLS)||'[]')}catch(e){extra=[]}drawC()}
-function lsCS(){try{localStorage.setItem(CLS,JSON.stringify(extra))}catch(e){}}
-cf.addEventListener('submit',async e=>{e.preventDefault();
-const n=document.getElementById('cn').value.trim(),r=document.getElementById('cr').value.trim(),raw=document.getElementById('cp').value,i=norm(raw);
-if(!n||i.length<11){cmsg.textContent='בדוק שם ומספר';return}
-const c={n,r,i,d:pretty(raw),t:Date.now()},id=c.t+'-'+Math.random().toString(36).slice(2,6);
-if(db){try{await db.doc('contacts/'+id).set(c)}catch(err){cmsg.textContent='שגיאה בשמירה';return}}else{extra.push({id,...c});lsCS();drawC()}
-cf.reset();cmsg.textContent='נוסף ✓'});
-ctEl.addEventListener('click',async e=>{const b=e.target.closest('.x');if(!b)return;
-if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='בטוח? לחץ שוב';setTimeout(()=>{b.dataset.c='';b.textContent='הסר'},3000);return}
-const id=b.dataset.id;if(db){try{await db.doc('contacts/'+id).delete()}catch(err){}}else{extra=extra.filter(x=>x.id!==id);lsCS();drawC()}});
-drawC();
+const confirm2=(b,label,fn)=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='בטוח? לחץ שוב';setTimeout(()=>{b.dataset.c='';b.textContent=label},3000);return}b.disabled=true;fn().catch(()=>{b.disabled=false;nst.textContent='שגיאה – נסה שוב'})};
 
-const GLS='gate-gates',gf=document.getElementById('gf'),gmsg=document.getElementById('gmsg');
-function lsG(){try{xg=JSON.parse(localStorage.getItem(GLS)||'[]')}catch(e){xg=[]}draw()}
-function lsGS(){try{localStorage.setItem(GLS,JSON.stringify(xg))}catch(e){}}
-gf.addEventListener('submit',async e=>{e.preventDefault();
-const name=document.getElementById('gn').value.trim().replace(/^ב(?=שער)/,''),raw=document.getElementById('gp').value.trim(),num=raw?norm(raw):'';
-if(!name){gmsg.textContent='חסר שם';return}
-if(raw&&num.length<11){gmsg.textContent='מספר לא תקין';return}
-if(GA.some(g=>g.name===name)){gmsg.textContent='שער בשם הזה כבר קיים';return}
-const g={name,num,t:Date.now()},id=g.t+'-'+Math.random().toString(36).slice(2,6);
-if(db){try{await db.doc('gates/'+id).set(g)}catch(err){gmsg.textContent='שגיאה בשמירה';return}}else{xg.push({id,...g});lsGS();draw()}
-gf.reset();gmsg.textContent='השער נוסף ✓'});
-document.getElementById('gl').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='בטוח? לחץ שוב';setTimeout(()=>{b.dataset.c='';b.textContent='הסר'},3000);return}
-const id=b.dataset.id;if(db){try{await db.doc('gates/'+id).delete()}catch(err){}}else{xg=xg.filter(x=>x.id!==id);lsGS();draw()}});
-document.getElementById('cpy').addEventListener('click',async e=>{const list=items.filter(x=>filt==='all'||x.k===filt);if(!list.length)return;const t='יומן מבצעים – צוות הזוהר המזרחי\n\n'+list.map(x=>{const d=new Date(x.t);return fd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' – '+x.x}).join('\n');try{await navigator.clipboard.writeText(t);e.target.textContent='הועתק ✓'}catch(err){e.target.textContent='ההעתקה נכשלה'}setTimeout(()=>e.target.textContent='העתק יומן לשליחה',2000)});
-render();
-const to10=setTimeout(()=>{if(!db){nst.textContent='נשמר במכשיר זה';lsLoad();lsC();lsG()}},10000);
-Promise.resolve(null).then(d=>{
-if(!d){clearTimeout(to10);nst.textContent='נשמר במכשיר זה';lsLoad();lsC();lsG();return}
-db=d;
-db.collection('gates').orderBy('t').onSnapshot(s=>{xg=s.docs.map(x=>({id:x.id,...x.data()}));draw()},()=>{});
-db.collection('contacts').orderBy('t').onSnapshot(s=>{extra=s.docs.map(x=>({id:x.id,...x.data()}));drawC()},()=>{});
-db.collection('log').orderBy('t','desc').limit(200).onSnapshot(s=>{clearTimeout(to10);items=s.docs.map(x=>({id:x.id,...x.data()}));nst.textContent='היומן נשמר ומסונכרן';render()},()=>{clearTimeout(to10);nst.textContent='שגיאה בטעינת היומן'});
-}).catch(()=>{clearTimeout(to10);lsLoad();lsC();lsG()});
+$('gates').addEventListener('click',e=>{const a=e.target.closest('.g');if(!a)return;const g=S.gates[a.dataset.i];
+$('gates').querySelectorAll('.g').forEach(x=>x.classList.remove('sent'));a.classList.add('sent');
+$('log').textContent='> '+$('dat').textContent+' '+now()+' | בקשת פתיחה – '+g.name;
+api('addLog',{kind:'gate',text:'בקשת פתיחה – שער '+g.name}).catch(()=>{})});
+
+$('gf').addEventListener('submit',async e=>{e.preventDefault();const name=$('gn').value.trim(),raw=$('gp').value.trim(),num=raw?norm(raw):'';
+if(!name){$('gmsg').textContent='חסר שם';return}if(raw&&num.length<11){$('gmsg').textContent='מספר לא תקין';return}
+if(S.gates.some(g=>g.name===name)){$('gmsg').textContent='שער בשם הזה קיים';return}
+$('gmsg').textContent='שומר…';try{await api('addGate',{name,num});$('gf').reset();$('gmsg').textContent='השער נוסף לכולם ✓'}catch(x){$('gmsg').textContent='שגיאה בשמירה'}});
+$('gl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)confirm2(b,'הסר',()=>api('delGate',{id:b.dataset.id}))});
+
+$('cf').addEventListener('submit',async e=>{e.preventDefault();const name=$('cn').value.trim(),role=$('cr').value.trim(),phone=norm($('cp').value);
+if(!name||phone.length<11){$('cmsg').textContent='בדוק שם ומספר';return}
+$('cmsg').textContent='שומר…';try{await api('addContact',{name,role,phone});$('cf').reset();$('cmsg').textContent='נוסף לכולם ✓'}catch(x){$('cmsg').textContent='שגיאה בשמירה'}});
+$('ct').addEventListener('click',e=>{const b=e.target.closest('.x');if(b)confirm2(b,'הסר',()=>api('delContact',{id:b.dataset.id}))});
+
+$('nb').addEventListener('click',async()=>{const text=$('nt').value.trim();if(!text){$('nt').focus();return}$('nb').disabled=true;nst.textContent='שומר…';
+try{await api('addLog',{kind:'note',text});$('nt').value=''}catch(x){nst.textContent='שגיאה בשמירה – הטקסט נשאר, נסה שוב'}$('nb').disabled=false});
+$('nl').addEventListener('click',e=>{const b=e.target.closest('.del');if(b)confirm2(b,'מחק',()=>api('delLog',{id:b.dataset.id}))});
+document.querySelector('.flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('.flt button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLog()});
+$('cpy').addEventListener('click',async e=>{const list=S.log.filter(x=>filt==='all'||x.kind===filt);if(!list.length)return;const t='יומן מבצעים – צוות הזוהר המזרחי\n\n'+list.map(x=>{const d=new Date(Number(x.t));return fd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' – '+x.text}).join('\n');try{await navigator.clipboard.writeText(t);e.target.textContent='הועתק ✓'}catch(err){e.target.textContent='ההעתקה נכשלה'}setTimeout(()=>e.target.textContent='העתק יומן לשליחה',2000)});
+
+drawAll();
+if(!pin)askPin();else api('all').catch(x=>{if(x.message!=='pin')nst.textContent='אין חיבור לשרת'});
+setInterval(()=>{if(pin&&$('pin').hidden&&!document.hidden)api('all').catch(()=>{})},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pin)api('all').catch(()=>{})});
 }
 </script>
 </body>
