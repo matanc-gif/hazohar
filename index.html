@@ -97,6 +97,10 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 <p id="to"></p>
 <details class="addc" id="gm"><summary>⚙ ניהול שערים</summary>
 <div class="gmw">
+<div class="pal" id="palbox">
+<div class="palh"><b>PalGate</b><span id="palst">לא מחובר</span></div>
+<div id="palbody"></div>
+</div>
 <ul id="gl"></ul>
 <form id="gf" class="cfm">
 <label>שם השער<input id="gn" autocomplete="off" required placeholder="לדוגמה: עפרוני"></label>
@@ -137,6 +141,19 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 #gl li small{color:var(--mut);font-size:13px}
 #gl button{background:none;border:0;color:var(--red);font:500 14px Heebo,sans-serif;cursor:pointer;min-height:36px}
 #gl .fx{color:var(--mut);font-size:13px}
+#gl li{flex-wrap:wrap}
+#gl select{font:15px Heebo,sans-serif;color:var(--ink);background:#151a0f;border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-height:40px;max-width:100%}
+.pal{background:#151a0f;border:1px solid var(--line);border-radius:6px;padding:12px}
+.palh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#palst{font-size:13px;color:var(--mut)}#palst.on{color:var(--grn)}
+#palbody{margin-top:10px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+#palbody p{margin:0;font-size:14px;color:var(--mut)}
+#palbody button{min-height:44px;border:0;border-radius:3px;background:var(--sand);color:#1e2416;font:900 15px Heebo,sans-serif;cursor:pointer}
+#palbody button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut);font-weight:500}
+#qr{align-self:center;background:#fff;padding:10px;border-radius:6px}
+.g.pal .go{background:var(--amb)}
+.g.busy{opacity:.6;pointer-events:none}
+.g.ok{border-color:var(--grn)}.g.err{border-color:var(--red)}
 </style>
 <section class="cts">
 <div class="sec">רשימת קשר</div>
@@ -198,6 +215,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 .sync{font-size:12px;color:var(--mut);text-align:center;margin-top:10px}
 </style>
 <div id="pin" hidden><form id="pf"><svg width="54" height="62" viewBox="0 0 96 110" aria-hidden="true"><path d="M48 3 90 18v38c0 26-18 42-42 51C24 98 6 82 6 56V18z" fill="#2b3320" stroke="#c8b98a" stroke-width="4"/><circle cx="48" cy="58" r="17" fill="#ffb000"/><rect x="14" y="58" width="68" height="40" fill="#2b3320"/><g stroke="#c8b98a" stroke-width="4" fill="none"><path d="M28 86V62M68 86V62M28 66h40M28 78h40M38 64v22M48 64v22M58 64v22"/></g></svg><h2>צוות הזוהר המזרחי</h2><p>הזן קוד גישה</p><input id="pi" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="קוד גישה"><button type="submit">כניסה</button><div id="perr" role="alert"></div></form></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 {
 // כתובת השרת (Apps Script) – תוחלף בכתובת שלך
@@ -226,15 +244,17 @@ if(!j.ok&&j.error==='pin'){askPin('קוד שגוי');throw new Error('pin')}
 if(!j.ok)throw new Error(j.error||'error');
 S=j;drawAll();nst.textContent='מסונכרן · '+now();return j;
 }
+async function apiRaw(a,d){const u=API+'?pin='+encodeURIComponent(pin)+'&a='+a+(d?'&d='+encodeURIComponent(JSON.stringify(d)):'')+'&_='+Date.now();const r=await fetch(u);const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j}
 function askPin(err){$('pin').hidden=false;$('perr').textContent=err||'';$('pi').value='';setTimeout(()=>$('pi').focus(),50)}
 $('pf').addEventListener('submit',async e=>{e.preventDefault();pin=$('pi').value.trim();$('perr').textContent='בודק…';
 try{await api('all');try{localStorage.setItem('zohar-pin',pin)}catch(x){}$('pin').hidden=true}catch(x){if(x.message!=='pin')$('perr').textContent='אין חיבור לשרת – נסה שוב'}});
 
 function drawGates(){
 const box=$('gates');
-box.innerHTML=S.gates.map((g,i)=>{const n=g.num?String(g.num):S.defaultNum;return `<a class="g" data-i="${i}" href="https://wa.me/${esc(n)}?text=${encodeURIComponent('היי, אפשר לפתוח את השער ב'+g.name+' בבקשה')}"><span class="cs"><span>אות: ${esc(g.name)}</span><i class="led"></i></span><b>${esc(g.name)}</b><span class="go">${wa}פתח שער</span></a>`}).join('')||'<p class="cte">אין שערים – הוסף ב"ניהול שערים"</p>';
+box.innerHTML=S.gates.map((g,i)=>{if(g.pal&&S.palLinked)return `<button type="button" class="g pal" data-i="${i}" data-pal="1"><span class="cs"><span>PalGate</span><i class="led"></i></span><b>${esc(g.name)}</b><span class="go">${icon}<span class="gl">פתח עכשיו</span></span></button>`;const n=g.num?String(g.num):S.defaultNum;return `<a class="g" data-i="${i}" href="https://wa.me/${esc(n)}?text=${encodeURIComponent('היי, אפשר לפתוח את השער ב'+g.name+' בבקשה')}"><span class="cs"><span>אות: ${esc(g.name)}</span><i class="led"></i></span><b>${esc(g.name)}</b><span class="go">${wa}פתח שער</span></a>`}).join('')||'<p class="cte">אין שערים – הוסף ב"ניהול שערים"</p>';
 $('to').innerHTML='יעד ברירת מחדל: <bdi dir="ltr">'+esc(fmt(S.defaultNum))+'</bdi>';
-$('gl').innerHTML=S.gates.map(g=>`<li><span>${esc(g.name)}${g.num?` <small dir="ltr">${esc(fmt(g.num))}</small>`:''}</span><button type="button" data-id="${esc(g.id)}">הסר</button></li>`).join('');
+$('gl').innerHTML=S.gates.map(g=>`<li><span>${esc(g.name)}${g.num?` <small dir="ltr">${esc(fmt(g.num))}</small>`:''}</span>${S.palLinked&&PD?`<select data-id="${esc(g.id)}" aria-label="שער PalGate עבור ${esc(g.name)}"><option value="">וואטסאפ (בלי PalGate)</option>${PD.map(d=>`<option value="${esc(d.id)}"${String(g.pal)===d.id?' selected':''}>PalGate: ${esc(d.name)}</option>`).join('')}</select>`:(g.pal?'<span class="fx">מקושר ל־PalGate</span>':'')}<button type="button" data-id="${esc(g.id)}">הסר</button></li>`).join('');
+drawPal();
 }
 function drawC(){
 $('cte').hidden=S.contacts.length>0;
@@ -248,7 +268,11 @@ function drawAll(){if(document.activeElement&&document.activeElement.closest('#g
 
 const confirm2=(b,label,fn)=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='בטוח? לחץ שוב';setTimeout(()=>{b.dataset.c='';b.textContent=label},3000);return}b.disabled=true;fn().catch(()=>{b.disabled=false;nst.textContent='שגיאה – נסה שוב'})};
 
-$('gates').addEventListener('click',e=>{const a=e.target.closest('.g');if(!a)return;const g=S.gates[a.dataset.i];
+$('gates').addEventListener('click',async e=>{const a=e.target.closest('.g');if(!a)return;const g=S.gates[a.dataset.i];
+if(a.dataset.pal){const lab=a.querySelector('.gl');a.classList.remove('ok','err');a.classList.add('busy');lab.textContent='פותח…';
+try{await api('palOpen',{id:g.id});$('log').textContent='> '+$('dat').textContent+' '+now()+' | נפתח דרך PalGate – '+g.name;const b=$('gates').querySelector(`[data-i="${a.dataset.i}"]`);if(b){b.classList.add('ok');b.querySelector('.gl').textContent='נפתח ✓'}}
+catch(x){const b=$('gates').querySelector(`[data-i="${a.dataset.i}"]`)||a;b.classList.remove('busy');b.classList.add('err');b.querySelector('.gl').textContent='נכשל – נסה שוב';$('log').textContent='> שגיאה בפתיחה: '+x.message}
+return}
 $('gates').querySelectorAll('.g').forEach(x=>x.classList.remove('sent'));a.classList.add('sent');
 $('log').textContent='> '+$('dat').textContent+' '+now()+' | בקשת פתיחה – '+g.name;
 api('addLog',{kind:'gate',text:'בקשת פתיחה – שער '+g.name}).catch(()=>{})});
@@ -258,6 +282,23 @@ if(!name){$('gmsg').textContent='חסר שם';return}if(raw&&num.length<11){$('g
 if(S.gates.some(g=>g.name===name)){$('gmsg').textContent='שער בשם הזה קיים';return}
 $('gmsg').textContent='שומר…';try{await api('addGate',{name,num});$('gf').reset();$('gmsg').textContent='השער נוסף לכולם ✓'}catch(x){$('gmsg').textContent='שגיאה בשמירה'}});
 $('gl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)confirm2(b,'הסר',()=>api('delGate',{id:b.dataset.id}))});
+$('gl').addEventListener('change',async e=>{const s=e.target.closest('select');if(!s)return;s.disabled=true;$('gmsg').textContent='שומר…';try{await api('setGatePal',{id:s.dataset.id,pal:s.value});$('gmsg').textContent='נשמר ✓'}catch(x){$('gmsg').textContent='שגיאה בשמירה'}});
+let PD=null,linking=false;
+function drawPal(){const st=$('palst'),b=$('palbody');if(linking)return;
+if(S.palLinked){st.textContent='מחובר ✓';st.className='on';
+b.innerHTML=PD?'<p>בחר ליד כל שער איזה שער PalGate הוא. שער מקושר נפתח ישירות בלחיצה.</p><button type="button" class="ghost" id="palun">נתק את PalGate</button>':'<button type="button" id="palload">טען את השערים מ־PalGate</button><button type="button" class="ghost" id="palun">נתק את PalGate</button>';}
+else{st.textContent='לא מחובר';st.className='';b.innerHTML='<p>מקשרים פעם אחת עם הטלפון שיש בו את PalGate, ואז השערים נפתחים ישירות מהאתר.</p><button type="button" id="pallink">חבר PalGate</button>';}}
+$('palbody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+if(b.id==='palload'){b.disabled=true;b.textContent='טוען…';try{const j=await apiRaw('palDevices');PD=j.devices;drawGates()}catch(x){b.disabled=false;b.textContent='שגיאה – נסה שוב'}}
+if(b.id==='palun'){confirm2(b,'נתק את PalGate',async()=>{await api('palUnlink');PD=null})}
+if(b.id==='pallink'){startLink()}
+if(b.id==='palcancel'){linking=false;drawPal()}});
+async function startLink(){linking=true;const id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));
+const b=$('palbody');b.innerHTML='<div id="qr"></div><p><b>בטלפון עם PalGate:</b> פתח את האפליקציה ← תפריט ← <b>קישור מכשיר</b> (Link device) ← סרוק את הקוד.</p><p id="palw">ממתין לסריקה…</p><button type="button" class="ghost" id="palcancel">ביטול</button>';
+try{new QRCode($('qr'),{text:'{"id": "'+id+'"}',width:220,height:220})}catch(x){$('qr').textContent='טעינת הקוד נכשלה – רענן ונסה שוב'}
+const until=Date.now()+5*60*1000;
+while(linking&&Date.now()<until){try{await api('palLink',{id});linking=false;$('gmsg').textContent='PalGate חובר ✓';const j=await apiRaw('palDevices');PD=j.devices;drawGates();return}catch(x){if(!linking)return;if(x.message==='pin')return;$('palw').textContent='ממתין לסריקה… ('+Math.ceil((until-Date.now())/60000)+' דק׳)';await new Promise(r=>setTimeout(r,1500))}}
+if(linking){linking=false;drawPal();$('gmsg').textContent='הקישור לא הושלם – נסה שוב'}}
 
 $('cf').addEventListener('submit',async e=>{e.preventDefault();const name=$('cn').value.trim(),role=$('cr').value.trim(),phone=norm($('cp').value);
 if(!name||phone.length<11){$('cmsg').textContent='בדוק שם ומספר';return}
